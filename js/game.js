@@ -905,15 +905,18 @@ function clearWord()
 {
     const c=$("scroll").getBoundingClientRect();
     const x=c.left+c.width/2;
-    const y=c.top+c.height*0.45;
+    //const y=c.top+c.height*0.45;
+    //↑ふたでお題が見えない 板の下で開ける
+    let y=c.bottom+100;
+    y=Math.min(y,fx.h-90);
     const len=game.cur.text.length;
     //ボーナス 打った分もう一回
     const bonus=game.wordGold;
     game.gold+=bonus;
     let n=Math.min(80,Math.floor(10+len*0.7+game.tier*6));
-    emitTreasure(x,y,n,1.2,game.tier);
+    emitTreasure(x,y+20,n,1.2,game.tier);
     addChest(x,y,Math.min(1,len/40));
-    addFloat(x,y-60,"BONUS +"+formatShort(bonus),"#ffffff",26+game.tier*3);
+    addFloat(x,y+10,"BONUS +"+formatShort(bonus),"#ffffff",26+game.tier*3);
     Sound.playChest(Math.min(1,len/40));
 
     game.cur=game.next;
