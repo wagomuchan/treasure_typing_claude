@@ -11,8 +11,12 @@ function getSheet()
     let sh=ss.getSheetByName(SHEET_NAME);
     if(!sh){
         sh=ss.insertSheet(SHEET_NAME);
-        sh.appendRow(["日時","お題","名前","お宝","最大コンボ","正確さ","正しく打った数","ミス","id"]);
+        sh.appendRow(["日時","お題","名前","お宝","最大コンボ","正確さ","正しく打った数","ミス","id","プレイヤー"]);
         sh.setFrozenRows(1);
+    }
+    //古いシートは列たす
+    if(sh.getRange(1,10).getValue()===""){
+        sh.getRange(1,10).setValue("プレイヤー");
     }
     return sh;
 }
@@ -22,7 +26,8 @@ function makeJson(obj)
     return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function readRanking()
+//1人1枠 名前はさいごのやつ
+function readRanking(myPid)
 {
     const res={};
     for(let i=0;i<CATS.length;i++){
@@ -33,20 +38,47 @@ function readRanking()
     if(n<2){
         return res;
     }
-    const rows=sh.getRange(2,1,n-1,9).getValues();
+    const rows=sh.getRange(2,1,n-1,10).getValues();
+    const lastName={};
+    const lastDate={};
+    const best={};
     for(let i=0;i<rows.length;i++){
         const r=rows[i];
         const cat=String(r[1]);
         if(!res[cat]){
             continue;
         }
-        res[cat].push({
-            date:new Date(r[0]).getTime(),
-            name:String(r[2]),
-            gold:Number(r[3])||0,
-            combo:Number(r[4])||0,
-            acc:Number(r[5])||0,
-            id:String(r[8])
+        let who=String(r[9]);
+        if(who===""){
+            who="old_"+String(r[8])+"_"+i;//IDなし 昔の行
+        }
+        const date=new Date(r[0]).getTime()||0;
+        if(lastDate[who]===undefined || date>=lastDate[who]){
+            lastDate[who]=date;
+            lastName[who]=String(r[2]);
+        }
+        const key=cat+"\t"+who;
+        const gold=Number(r[3])||0;
+        if(best[key]===undefined || gold>best[key].gold){
+            best[key]={
+                cat:cat,
+                who:who,
+                date:date,
+                gold:gold,
+                combo:Number(r[4])||0,
+                acc:Number(r[5])||0
+            };
+        }
+    }
+    for(const key in best){
+        const b=best[key];
+        res[b.cat].push({
+            date:b.date,
+            name:lastName[b.who],
+            gold:b.gold,
+            combo:b.combo,
+            acc:b.acc,
+            mine:(myPid!=="" && b.who===myPid)
         });
     }
     for(const k in res){
@@ -58,7 +90,14 @@ function readRanking()
 
 function doGet(e)
 {
-    return makeJson({ok:true, ranking:readRanking()});
+    let pid="";
+    if(e && e.parameter && typeof e.parameter.pid==="string"){
+        pid=e.parameter.pid;
+    }
+    if(/^[a-z0-9]{8,32}$/.test(pid)===false){
+        pid="";
+    }
+    return makeJson({ok:true, ranking:readRanking(pid)});
 }
 
 function isInt(v,min,max)
@@ -85,6 +124,7 @@ function checkScore(d)
     if(typeof d.acc!=="number" || !(d.acc>=0 && d.acc<=100)){ return "bad acc"; }
     if(typeof d.gold!=="number" || !isFinite(d.gold) || d.gold<0){ return "bad gold"; }
     if(typeof d.id!=="string" || /^[a-z0-9]{1,24}$/.test(d.id)===false){ return "bad id"; }
+    if(typeof d.pid!=="string" || /^[a-z0-9]{8,32}$/.test(d.pid)===false){ return "bad pid"; }
     //1打の最大 10*1.05^combo それにボーナスで2倍
     const max1=2*10*Math.pow(1.05,d.combo)*d.keys;
     if(d.gold>max1*1.01+1){
@@ -121,7 +161,7 @@ function doPost(e)
     const lock=LockService.getScriptLock();
     lock.waitLock(10000);
     try{
-        getSheet().appendRow([new Date(), d.cat, cleanName(d.name), d.gold, d.combo, d.acc, d.keys, d.miss, d.id]);
+        getSheet().appendRow([new Date(), d.cat, cleanName(d.name), d.gold, d.combo, d.acc, d.keys, d.miss, d.id, d.pid]);
     }finally{
         lock.releaseLock();
     }

@@ -756,7 +756,7 @@ function renderCats()
     const top=loadRanking(CATS[catIdx].key);
     let txt="まだ記録なし。最初の伝説になれ";
     if(top.length>0){
-        txt="このPCの最高 "+formatGold(top[0].gold)+" G（"+top[0].name+"）";
+        txt="じぶんの最高 "+formatGold(top[0].gold)+" G";
     }
     if(worldCache!==null){
         const w=worldCache[CATS[catIdx].key];
@@ -1201,9 +1201,41 @@ function saveLastName(name)
     }
 }
 
+function formatDate(t)
+{
+    const d=new Date(Number(t)||0);
+    const pad=function(v){ return String(v).padStart(2,"0"); };
+    return (d.getMonth()+1)+"/"+d.getDate()+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+
 function makeId()
 {
     return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+}
+
+//同じ人は同じID 名前かえても
+let playerId="";
+
+function loadPlayerId()
+{
+    if(playerId!==""){
+        return playerId;
+    }
+    let pid="";
+    try{
+        pid=localStorage.getItem("zakuzaku_pid")||"";
+    }catch(e){
+    }
+    if(/^[a-z0-9]{8,32}$/.test(pid)===false){
+        pid=makeId()+Math.random().toString(36).slice(2,8);
+        try{
+            localStorage.setItem("zakuzaku_pid",pid);
+        }catch(e){
+            //保存できない その場かぎり
+        }
+    }
+    playerId=pid;
+    return pid;
 }
 
 
@@ -1229,7 +1261,7 @@ function fetchWorld()
     }
     worldState="loading";
     if(state==="ranking"){ renderRanking(); }
-    fetch(RANKING_URL+"?t="+Date.now())
+    fetch(RANKING_URL+"?pid="+loadPlayerId()+"&t="+Date.now())
         .then(function(r){ return r.json(); })
         .then(function(d){
             if(d && d.ok===true && d.ranking){
@@ -1263,7 +1295,8 @@ function sendWorld(cat,entry,keys,miss)
         acc:entry.acc,
         keys:keys,
         miss:miss,
-        id:entry.id
+        id:entry.id,
+        pid:loadPlayerId()
     };
     //text/plainで送る（プリフライトよけ）
     fetch(RANKING_URL,{method:"POST", body:JSON.stringify(body)})
@@ -1297,12 +1330,12 @@ function renderRanking()
     const sc=$("rk-scope");
     if(isWorldOn()){
         if(rankScope==="world"){
-            sc.innerHTML="<b>🌏 世界</b>　／　このPC";
+            sc.innerHTML="<b>🌏 世界</b>（1人1枠）　／　じぶん";
         }else{
-            sc.innerHTML="🌏 世界　／　<b>このPC</b>";
+            sc.innerHTML="🌏 世界　／　<b>じぶん</b>（このPCの記録）";
         }
     }else{
-        sc.textContent="このPCの記録";
+        sc.textContent="じぶんの記録（このPC）";
     }
     const tabs=$("rk-tabs");
     tabs.innerHTML="";
@@ -1347,7 +1380,12 @@ function renderRanking()
     for(let i=0;i<list.length;i++){
         const r=list[i];
         const li=document.createElement("li");
-        if(lastRankEntry!==null){
+        const isWorld=(isWorldOn() && rankScope==="world");
+        if(isWorld){
+            if(r.mine===true){
+                li.classList.add("me");
+            }
+        }else if(lastRankEntry!==null){
             if(r.id && r.id===lastRankEntry.id){
                 li.classList.add("me");
             }else if(!r.id && r.date===lastRankEntry.date && r.gold===lastRankEntry.gold){
@@ -1356,7 +1394,11 @@ function renderRanking()
         }
         const nm=document.createElement("span");
         nm.className="rk-name";
-        nm.textContent=String(r.name);//textContentで入れる
+        if(isWorld){
+            nm.textContent=String(r.name);//textContentで入れる
+        }else{
+            nm.textContent=formatDate(r.date);//じぶんのは日付
+        }
         const gd=document.createElement("span");
         gd.className="rk-gold";
         gd.textContent=formatGold(Number(r.gold)||0)+" G";
