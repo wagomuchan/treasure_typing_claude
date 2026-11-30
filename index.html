@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>財宝ザックザク！海賊タイピング</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+    <div id="sky"><div id="moon"></div></div>
+    <div id="sea"><div class="wave w1"></div><div class="wave w2"></div><div class="wave w3"></div></div>
+
+    <canvas id="pilecv"></canvas>
+
+    <header id="hud" class="hidden">
+        <div class="hud-gold">
+            <span class="label">お宝</span>
+            <span id="gold">0</span><span class="unit">G</span>
+        </div>
+        <div class="hud-time">
+            <div id="timebar"><div id="timefill"></div></div>
+            <span id="timetext">60.0</span>
+        </div>
+        <div class="hud-combo">
+            <span id="combo">0</span><span class="label">COMBO</span>
+            <div id="tiername">銅貨</div>
+        </div>
+    </header>
+
+    <section id="title" class="screen">
+        <div class="logo">
+            <div class="flag">🏴‍☠️</div>
+            <h1>財宝ザックザク！</h1>
+            <h2>海賊タイピング</h2>
+        </div>
+        <p class="lead">ミスせず打ち続けるほど、お宝がインフレする60秒の大航海。</p>
+        <div id="cats"></div>
+        <div id="best"></div>
+        <div class="start blink">SPACE で出航</div>
+        <ul class="howto">
+            <li>← → / 1〜5 でお題えらび</li>
+            <li>R でランキング　M で音のON/OFF　ESC で港にもどる</li>
+            <li>日本語入力はOFF（半角英数）にしてね</li>
+        </ul>
+    </section>
+
+    <section id="play" class="screen hidden">
+        <div id="scroll">
+            <div id="cat"></div>
+            <div id="text"></div>
+            <div id="ja"></div>
+        </div>
+        <div id="next"></div>
+    </section>
+
+    <section id="result" class="screen hidden">
+        <div class="r-head">⚓ 航海終了 ⚓</div>
+        <div class="r-label">今回のお宝</div>
+        <div id="r-gold">0 G</div>
+        <div id="r-rank"></div>
+        <div id="r-new" class="hidden">★ NEW RECORD ★</div>
+        <table class="r-stats">
+            <tr><th>最大コンボ</th><td id="r-combo">0</td></tr>
+            <tr><th>正しく打った数</th><td id="r-keys">0</td></tr>
+            <tr><th>ミス</th><td id="r-miss">0</td></tr>
+            <tr><th>正確さ</th><td id="r-acc">0%</td></tr>
+        </table>
+        <div id="r-entry" class="hidden">
+            <div>ランクイン！ 船長の名前を刻め</div>
+            <input id="r-name" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="なまえ">
+            <div class="small">Enter で決定</div>
+        </div>
+        <div id="r-keys-help" class="small">SPACE もう一回　R ランキング　ESC 港へ</div>
+    </section>
+
+    <section id="ranking" class="screen hidden">
+        <div class="r-head">🏆 財宝番付 🏆</div>
+        <div id="rk-tabs"></div>
+        <div id="rk-scope"></div>
+        <ol id="rk-list"></ol>
+        <div class="small">← → でお題きりかえ　↑ ↓ で世界／このPC　ESC / SPACE でもどる</div>
+    </section>
+
+    <canvas id="fx"></canvas>
+    <div id="flash"></div>
+    <div id="banner"></div>
+    <div id="countdown"></div>
+    <div id="imehint" class="hidden">日本語入力をOFF（半角英数）にしてね</div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
