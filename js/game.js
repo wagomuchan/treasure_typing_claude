@@ -1,4 +1,4 @@
-//財宝ザックザク！海賊タイピング
+//お宝タイピング
 
 const GAME_TIME=60;
 const RANK_MAX=10;

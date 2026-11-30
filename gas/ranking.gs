@@ -1,4 +1,4 @@
-//財宝ザックザク ランキング受付
+//お宝タイピング ランキング受付
 //スプレッドシートの 拡張機能 → Apps Script に貼る
 
 const SHEET_NAME="ranking";
