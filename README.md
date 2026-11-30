@@ -1,0 +1,2 @@
+# treasure_typing_claude
+気持ちいいタイピングサイト
