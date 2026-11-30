@@ -926,6 +926,7 @@ function typeMiss()
     game.miss++;
     const el=game.charEls[game.pos];
     el.classList.add("bad");
+    $("scroll").classList.remove("glory");
     retrigger($("scroll"),"miss");
     const p=getCharPos(game.pos);
     if(game.combo>=20){
@@ -945,7 +946,10 @@ function tierUp(idx)
     const t=TIERS[idx];
     showBanner(t.call,t.combo+" COMBO ─ "+t.name+"ラッシュ");
     retrigger($("flash"),"on");
-    retrigger($("app"),"shake");
+    //retrigger($("app"),"shake");
+    //↑ミスとまぎらわしい 光ってふくらむ方に
+    $("scroll").classList.remove("miss");
+    retrigger($("scroll"),"glory");
     rainTreasure(30+idx*15,idx);
     Sound.playTierUp(idx);
 }

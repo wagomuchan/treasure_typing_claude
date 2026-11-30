@@ -266,6 +266,12 @@ html,body{
     25%{ transform: translateX(-10px); }
     75%{ transform: translateX(10px); }
 }
+#scroll.glory{ animation: glory 0.7s ease-out; }
+@keyframes glory{
+    0%{ transform: scale(1); filter: brightness(1); }
+    20%{ transform: scale(1.05); filter: brightness(1.6); border-color: #fff3c4; }
+    100%{ transform: scale(1); filter: brightness(1); }
+}
 #cat{
     position: absolute;
     top: -15px;
@@ -481,7 +487,7 @@ html,body{
 #banner{
     position: absolute;
     left: 0; right: 0;
-    top: 22%;
+    top: 64%;
     z-index: 7;
     text-align: center;
     pointer-events: none;
