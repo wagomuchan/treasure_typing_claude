@@ -1672,8 +1672,8 @@ function onKeyDown(e)
     }
 
     if(state==="play"){
-        if(e.isComposing || e.key==="Process"){
-            $("imehint").classList.remove("hidden");
+        if(e.isComposing || e.key==="Process" || e.keyCode===229){
+            showHint("日本語入力をOFF（半角英数）にしてね");
             return;
         }
         if(e.key.length!==1){
@@ -1683,14 +1683,62 @@ function onKeyDown(e)
         if(e.repeat){
             return;
         }
-        $("imehint").classList.add("hidden");
+        const k=toHankaku(e.key);
+        if(/^[\x20-\x7e]$/.test(k)===false){
+            showHint("日本語入力をOFF（半角英数）にしてね");
+            return;//あ とか ミスにしない
+        }
         const want=game.cur.text[game.pos];
-        if(e.key===want){
+        if(k===want){
+            hideHint();
             typeOk();
         }else{
+            if(isCapsMiss(e,k,want)){
+                showHint("Caps Lock がオンかも");
+            }
             typeMiss();
         }
     }
+}
+
+//全角→半角 ＷとかもOKにする
+function toHankaku(k)
+{
+    const c=k.charCodeAt(0);
+    if(c>=0xFF01 && c<=0xFF5E){
+        return String.fromCharCode(c-0xFEE0);
+    }
+    if(c===0x3000){
+        return " ";
+    }
+    return k;
+}
+
+function isCapsMiss(e,k,want)
+{
+    if(typeof e.getModifierState!=="function"){
+        return false;
+    }
+    if(e.getModifierState("CapsLock")===false){
+        return false;
+    }
+    if(k!==want && k.toLowerCase()===want.toLowerCase()){
+        return true;
+    }else{
+        return false;
+    }
+}
+
+function showHint(msg)
+{
+    const h=$("imehint");
+    h.textContent=msg;
+    h.classList.remove("hidden");
+}
+
+function hideHint()
+{
+    $("imehint").classList.add("hidden");
 }
 
 
