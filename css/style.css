@@ -466,7 +466,7 @@ html,body{
     position: absolute;
     top: 6vh;
     width: min(760px, 92vw);
-    height: 76vh;
+    height: 84vh;
     border-radius: 20px;
     background: rgba(8,10,24,0.72);
     border: 2px solid rgba(255,215,94,0.35);

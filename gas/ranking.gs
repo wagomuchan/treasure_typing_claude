@@ -130,7 +130,10 @@ function checkScore(d)
     if(typeof d.id!=="string" || /^[a-z0-9]{1,24}$/.test(d.id)===false){ return "bad id"; }
     if(typeof d.pid!=="string" || /^[a-z0-9]{8,32}$/.test(d.pid)===false){ return "bad pid"; }
     //1打の最大 10*1.05^combo それにボーナスで2倍
-    const max1=2*10*Math.pow(1.05,d.combo)*d.keys;
+    let max1=2*10*Math.pow(1.05,d.combo)*d.keys;
+    if(d.cat==="long"){
+        max1=max1*4;//残り時間ボーナス 最大4倍
+    }
     if(d.gold>max1*1.01+1){
         return "too rich";
     }

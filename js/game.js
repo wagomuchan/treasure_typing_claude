@@ -831,6 +831,7 @@ function startCountdown()
         long:isLongMode(),
         total:total,
         finished:false,
+        timeBonus:0,
         gold:0,
         shown:0,
         combo:0,
@@ -1001,13 +1002,21 @@ function typeOk()
 }
 
 //長文 完走
+function getTimeBonus(gold,left)
+{
+    //残り60秒で2倍
+    return Math.floor(gold*left/60);
+}
+
 function finishLong()
 {
     game.finished=true;
+    game.timeBonus=getTimeBonus(game.gold,game.timeLeft);
+    game.gold+=game.timeBonus;
     markCur();
     showNext();
     retrigger($("flash"),"on");
-    rainTreasure(80+game.tier*20,game.tier);
+    rainTreasure(80+game.tier*20+Math.floor(game.timeLeft),game.tier);
     updateHud();
     endGame();
 }
@@ -1130,7 +1139,7 @@ function endGame()
     $("gold").textContent=formatGold(game.gold);
     Sound.playHorn();
     if(game.long && game.finished){
-        showBanner("完走！","全文お宝に変えた");
+        showBanner("完走！","TIME BONUS +"+formatShort(game.timeBonus)+" G");
     }else{
         showBanner("TIME UP!","");
     }
@@ -1142,10 +1151,18 @@ function endGame()
         }
         $("r-prog").textContent=msg;
         $("r-prog-row").classList.remove("hidden");
+        if(game.finished){
+            const mul=1+game.timeLeft/60;
+            $("r-bonus").textContent="+"+formatGold(game.timeBonus)+" G（×"+mul.toFixed(2)+"）";
+            $("r-bonus-row").classList.remove("hidden");
+        }else{
+            $("r-bonus-row").classList.add("hidden");
+        }
         $("r-title").textContent="「"+game.cur.title+"」";
         $("r-title").classList.remove("hidden");
     }else{
         $("r-prog-row").classList.add("hidden");
+        $("r-bonus-row").classList.add("hidden");
         $("r-title").classList.add("hidden");
     }
 
