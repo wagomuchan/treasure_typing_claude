@@ -1,6 +1,7 @@
 //お宝タイピング
 
 const GAME_TIME=60;
+const LONG_TIME=180;//長文は3分
 const RANK_MAX=10;
 
 const CATS=[
@@ -8,9 +9,20 @@ const CATS=[
     {key:"word", name:"単語"},
     {key:"idiom", name:"熟語"},
     {key:"sentence", name:"名文"},
-    {key:"code", name:"コード"}
+    {key:"code", name:"コード"},
+    {key:"long", name:"長文"}
 ];
 const CAT_LABEL={word:"WORD", idiom:"IDIOM", sentence:"SENTENCE", code:"CODE"};
+//longは「ぜんぶ」にまぜない
+
+function isLongMode()
+{
+    if(CATS[catIdx].key==="long"){
+        return true;
+    }else{
+        return false;
+    }
+}
 
 //コンボで豪華に
 const TIERS=[
@@ -130,11 +142,34 @@ function isTypable(s)
     return /^[\x20-\x7e]+$/.test(s);
 }
 
+function makeLongBag()
+{
+    let list=[];
+    const src=window.LONG_TEXTS||[];
+    for(let i=0;i<src.length;i++){
+        const t=String(src[i].text||"").trim().replace(/\s+/g," ");
+        if(isTypable(t)===false){
+            continue;
+        }
+        list.push({text:t, ja:src[i].ja||"", title:src[i].title||"", cat:"long"});
+    }
+    if(list.length===0){
+        list.push({text:"The long texts are lost at sea.", ja:"長文がないよ", title:"迷子", cat:"long"});
+    }
+    return list;
+}
+
 function makeBag(cat)
 {
     let list=[];
+    if(cat==="long"){
+        list=makeLongBag();
+    }
     const src=window.WORDS||{};
     for(const k in CAT_LABEL){
+        if(cat==="long"){
+            break;
+        }
         if(cat!=="all" && cat!==k){
             continue;
         }
@@ -788,24 +823,36 @@ function startCountdown()
     bag=makeBag(CATS[catIdx].key);
     clearPile();
     fx.parts=[];
+    let total=GAME_TIME;
+    if(isLongMode()){
+        total=LONG_TIME;
+    }
     game={
+        long:isLongMode(),
+        total:total,
+        finished:false,
         gold:0,
         shown:0,
         combo:0,
         maxCombo:0,
         keys:0,
         miss:0,
-        timeLeft:GAME_TIME,
+        timeLeft:total,
         tier:0,
         cur:null,
         next:null,
         pos:0,
         wordGold:0,
+        lastEnd:0,
         charEls:[],
-        lastSec:GAME_TIME
+        lastSec:total
     };
     game.cur=pickPrompt();
-    game.next=pickPrompt();
+    if(game.long){
+        game.next=null;
+    }else{
+        game.next=pickPrompt();
+    }
     renderPrompt();
     updateHud();
     showScreen("play");
@@ -827,18 +874,55 @@ function renderPrompt()
         box.appendChild(s);
         game.charEls.push(s);
     }
-    //長いのは小さく
-    const w=Math.min(1100,window.innerWidth*0.9)-80;
-    let fs=Math.floor(w/(t.length*0.62));
-    fs=Math.max(22,Math.min(48,fs));
-    box.style.fontSize=fs+"px";
-
-    $("cat").textContent=CAT_LABEL[game.cur.cat];
-    $("ja").textContent=game.cur.ja;
-    $("next").textContent="NEXT ▸ "+game.next.text;
+    if(game.long){
+        box.classList.add("long");
+        box.style.fontSize="";
+        box.scrollTop=0;
+        $("cat").textContent="LONG";
+        $("ja").textContent="「"+game.cur.title+"」　"+game.cur.ja;
+    }else{
+        box.classList.remove("long");
+        //長いのは小さく
+        const w=Math.min(1100,window.innerWidth*0.9)-80;
+        let fs=Math.floor(w/(t.length*0.62));
+        fs=Math.max(22,Math.min(48,fs));
+        box.style.fontSize=fs+"px";
+        $("cat").textContent=CAT_LABEL[game.cur.cat];
+        $("ja").textContent=game.cur.ja;
+    }
     game.pos=0;
     game.wordGold=0;
+    showNext();
     markCur();
+}
+
+function showNext()
+{
+    if(game.long){
+        const n=game.cur.text.length;
+        const per=Math.floor(game.pos/n*100);
+        $("next").textContent="進み具合 "+game.pos+" / "+n+" 文字（"+per+"%）";
+    }else{
+        $("next").textContent="NEXT ▸ "+game.next.text;
+    }
+}
+
+//今の行が見えるように
+function scrollLong()
+{
+    const box=$("text");
+    const el=game.charEls[Math.min(game.pos,game.charEls.length-1)];
+    //const lh=el.offsetHeight;
+    //↑spanの高さ 行の高さとちがう
+    const lh=parseFloat(getComputedStyle(box).lineHeight)||40;
+    const line=Math.floor((el.offsetTop+2)/lh);
+    let top=(line-1)*lh;//1行前から見せる
+    if(top<0){
+        top=0;
+    }
+    if(Math.abs(box.scrollTop-top)>2){
+        box.scrollTop=top;
+    }
 }
 
 function markCur()
@@ -892,7 +976,22 @@ function typeOk()
     game.tier=tIdx;
 
     game.pos++;
-    if(game.pos>=game.cur.text.length){
+    if(game.long){
+        const t=game.cur.text;
+        const ch=t[game.pos-1];
+        //文のおわりで宝箱
+        if((ch==="." || ch==="!" || ch==="?") && (game.pos>=t.length || t[game.pos]===" ")){
+            openChest(game.pos-game.lastEnd);
+            game.lastEnd=game.pos;
+        }
+        if(game.pos>=t.length){
+            finishLong();
+            return;
+        }
+        markCur();
+        scrollLong();
+        showNext();
+    }else if(game.pos>=game.cur.text.length){
         clearWord();
     }else{
         markCur();
@@ -901,7 +1000,27 @@ function typeOk()
     updateHud();
 }
 
+//長文 完走
+function finishLong()
+{
+    game.finished=true;
+    markCur();
+    showNext();
+    retrigger($("flash"),"on");
+    rainTreasure(80+game.tier*20,game.tier);
+    updateHud();
+    endGame();
+}
+
 function clearWord()
+{
+    openChest(game.cur.text.length);
+    game.cur=game.next;
+    game.next=pickPrompt();
+    renderPrompt();
+}
+
+function openChest(len)
 {
     const c=$("scroll").getBoundingClientRect();
     const x=c.left+c.width/2;
@@ -909,19 +1028,18 @@ function clearWord()
     //↑ふたでお題が見えない 板の下で開ける
     let y=c.bottom+100;
     y=Math.min(y,fx.h-90);
-    const len=game.cur.text.length;
     //ボーナス 打った分もう一回
     const bonus=game.wordGold;
     game.gold+=bonus;
+    game.wordGold=0;
     let n=Math.min(80,Math.floor(10+len*0.7+game.tier*6));
+    if(game.long){
+        n=Math.min(n,30);//長文は読みにくくなる
+    }
     emitTreasure(x,y+20,n,1.2,game.tier);
     addChest(x,y,Math.min(1,len/40));
     addFloat(x,y+10,"BONUS +"+formatShort(bonus),"#ffffff",26+game.tier*3);
     Sound.playChest(Math.min(1,len/40));
-
-    game.cur=game.next;
-    game.next=pickPrompt();
-    renderPrompt();
 }
 
 function typeMiss()
@@ -980,7 +1098,7 @@ function updatePlay(dt)
         }
     }
     $("timetext").textContent=game.timeLeft.toFixed(1);
-    $("timefill").style.width=(game.timeLeft/GAME_TIME*100)+"%";
+    $("timefill").style.width=(game.timeLeft/game.total*100)+"%";
     if(game.timeLeft<=10){
         $("timefill").classList.add("low");
     }else{
@@ -1011,7 +1129,25 @@ function endGame()
     game.shown=game.gold;
     $("gold").textContent=formatGold(game.gold);
     Sound.playHorn();
-    showBanner("TIME UP!","");
+    if(game.long && game.finished){
+        showBanner("完走！","全文お宝に変えた");
+    }else{
+        showBanner("TIME UP!","");
+    }
+    if(game.long){
+        const n=game.cur.text.length;
+        let msg=Math.floor(game.pos/n*100)+"%";
+        if(game.finished){
+            msg="完走！ 残り "+game.timeLeft.toFixed(1)+" 秒";
+        }
+        $("r-prog").textContent=msg;
+        $("r-prog-row").classList.remove("hidden");
+        $("r-title").textContent="「"+game.cur.title+"」";
+        $("r-title").classList.remove("hidden");
+    }else{
+        $("r-prog-row").classList.add("hidden");
+        $("r-title").classList.add("hidden");
+    }
 
     const total=game.keys+game.miss;
     let acc=0;
@@ -1452,7 +1588,7 @@ function onKeyDown(e)
         }else if(e.key==="ArrowRight"){
             catIdx=(catIdx+1)%CATS.length;
             renderCats();
-        }else if(e.key>="1" && e.key<="5"){
+        }else if(e.key>="1" && e.key<=String(CATS.length)){
             catIdx=Number(e.key)-1;
             renderCats();
         }else if(e.key==="r" || e.key==="R"){

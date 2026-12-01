@@ -2,7 +2,7 @@
 //スプレッドシートの 拡張機能 → Apps Script に貼る
 
 const SHEET_NAME="ranking";
-const CATS=["all","word","idiom","sentence","code"];
+const CATS=["all","word","idiom","sentence","code","long"];
 const TOP=10;
 
 function getSheet()
@@ -118,7 +118,11 @@ function checkScore(d)
     if(!d || typeof d!=="object"){ return "bad data"; }
     if(CATS.indexOf(d.cat)<0){ return "bad cat"; }
     if(typeof d.name!=="string"){ return "bad name"; }
-    if(isInt(d.keys,0,2400)===false){ return "bad keys"; }//60秒で40打/秒まで
+    let keyMax=2400;//60秒で40打/秒まで
+    if(d.cat==="long"){
+        keyMax=7200;//長文は3分
+    }
+    if(isInt(d.keys,0,keyMax)===false){ return "bad keys"; }
     if(isInt(d.miss,0,100000)===false){ return "bad miss"; }
     if(isInt(d.combo,0,d.keys)===false){ return "bad combo"; }
     if(typeof d.acc!=="number" || !(d.acc>=0 && d.acc<=100)){ return "bad acc"; }

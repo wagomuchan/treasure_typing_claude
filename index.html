@@ -38,7 +38,7 @@
         <div id="best"></div>
         <div class="start blink">SPACE で出航</div>
         <ul class="howto">
-            <li>← → / 1〜5 でお題えらび</li>
+            <li>← → / 1〜6 でお題えらび（6. 長文は3分で1本の文章を打ちきる）</li>
             <li>R でランキング　M で音のON/OFF　ESC で港にもどる</li>
             <li>日本語入力はOFF（半角英数）にしてね</li>
         </ul>
@@ -55,11 +55,13 @@
 
     <section id="result" class="screen hidden">
         <div class="r-head">⚓ 航海終了 ⚓</div>
+        <div id="r-title" class="hidden"></div>
         <div class="r-label">今回のお宝</div>
         <div id="r-gold">0 G</div>
         <div id="r-rank"></div>
         <div id="r-new" class="hidden">★ NEW RECORD ★</div>
         <table class="r-stats">
+            <tr id="r-prog-row" class="hidden"><th>進み具合</th><td id="r-prog">0%</td></tr>
             <tr><th>最大コンボ</th><td id="r-combo">0</td></tr>
             <tr><th>正しく打った数</th><td id="r-keys">0</td></tr>
             <tr><th>ミス</th><td id="r-miss">0</td></tr>
@@ -89,6 +91,7 @@
 </div>
 <script src="js/config.js"></script>
 <script src="js/words.js"></script>
+<script src="js/longtexts.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/game.js"></script>
 </body>

@@ -306,6 +306,21 @@ html,body{
     background: rgba(255,90,74,0.5);
     border-bottom-color: var(--red);
 }
+#text.long{
+    position: relative;
+    font-size: 26px;
+    line-height: 1.6;
+    height: 6.4em;
+    overflow: hidden;
+    text-align: left;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+#r-title{
+    margin-top: 10px;
+    font-size: 18px;
+    color: var(--ink);
+}
 #ja{
     margin-top: 14px;
     font-size: 18px;
